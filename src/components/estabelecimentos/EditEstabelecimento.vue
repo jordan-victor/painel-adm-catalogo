@@ -1,367 +1,438 @@
-<template>
-    {{horaAtual}}
-    <div class="card">
-        <header class="card-header">     
-            <div>Estabelecimentos cadastrados</div>        
-        </header>
-
-        
-        <div class="cardsEstab card-body row" v-if="estabelecimentos.length > 0">
-            <template v-for="(estabelecimento, i) in estabelecimentos">
-                <div class="col-12 col-sm-6 col-md-4 mb-3">
-                    <div class="card cardEstab h-100 d-flex flex-column justify-content-between" style="cursor: pointer;">
-                        <div>
-                            <h5 class="card-header">{{ estabelecimento.nome_empresa}}</h5>
-
-                            <div class="card-body"> 
-                                <div
-                                style="margin-top: -15px;"
-                                class="text-center w-100" 
-                                v-bind:class="estabelecimento.aberto ? 'text-success' : 'text-danger'"
-                                >
-                                    {{ estabelecimento.aberto ? 'Aberto' : 'Fechado' }}
-                                </div>
-                                
-                                <div>
-                                    <strong>Endereço:</strong> {{ estabelecimento.endereco}}
-                                </div>
-
-                                <div>
-                                    <strong>Descrição:</strong> {{ estabelecimento.descricao}}
-                                </div>
-                                
-                                <!-- Horários e dias -->
-                                <div class="mt-3 overflow-x-scroll">
-                                    <table class="table border">
-                                        <thead style="background-color: gray;">
-                                            <tr>                                                
-                                                <th 
-                                                class="text-secondary text-center" 
-                                                v-bind:class="new Date().getDay() == 1 ? 'text-success' : ''">SEG</th>
-                                                
-                                                <th 
-                                                class="text-secondary text-center"
-                                                v-bind:class="new Date().getDay() == 2 ? 'text-success' : ''">TER</th>
-                                                <th 
-                                                class="text-secondary text-center"
-                                                v-bind:class="new Date().getDay() == 3 ? 'text-success' : ''">QUA</th>
-
-                                                <th 
-                                                class="text-secondary text-center"
-                                                v-bind:class="new Date().getDay() == 4 ? 'text-success' : ''">QUI</th>
-
-                                                <th 
-                                                class="text-secondary text-center"
-                                                v-bind:class="new Date().getDay() == 5 ? 'text-success' : ''">SEX</th>
-
-                                                <th 
-                                                class="text-secondary text-center"
-                                                v-bind:class="new Date().getDay() == 6 ? 'text-success' : ''">SÁB</th>
-
-                                                <th class="text-secondary text-center"
-                                                v-bind:class="new Date().getDay() == 0 ? 'text-success' : ''">DOM</th>
-                                            </tr>
-                                        </thead>
-
-                                        <tbody>
-                                            <tr>
-                                                <!-- Horários de segunda -->
-                                                <td class="border">                                                 
-                                                    <div
-                                                    v-if="estabelecimento.dias_func.find(d=>d.dia == 'segunda-feira')"
-                                                    class="mb-2" 
-                                                    v-for="(dia, i) in estabelecimento.dias_func.find(d=>d.dia == 'segunda-feira')?.horarios || []"
-                                                    >
-                                                        <div style="width: 40px; font-size: 13px; text-align: center; line-height: 1;">
-                                                            {{ dia.horaIni }} às {{ dia.horaFim }}
-                                                        </div>
-                                                    </div>    
-                                                    
-                                                    <div v-else>
-                                                        -
-                                                    </div>                                                  
-                                                </td>
-
-
-                                                <!-- Horários de terça -->
-                                                <td class="border">
-                                                    <div
-                                                    v-if="estabelecimento.dias_func.find(d=>d.dia == 'terça-feira')"
-                                                    class="mb-2" 
-                                                    v-for="(dia, i) in estabelecimento.dias_func.find(d=>d.dia == 'terça-feira')?.horarios || []"
-                                                    >
-                                                        <div style="width: 40px; font-size: 13px; text-align: center; line-height: 1;">
-                                                            {{ dia.horaIni }} às {{ dia.horaFim }}
-                                                        </div>
-                                                    </div>
-
-                                                    <div v-else>
-                                                        -
-                                                    </div>
-                                                </td>
-                                                
-
-                                                <!-- Horários de quarta -->
-                                                <td 
-                                                v-bind:class="new Date().getDay() == 3 ? 'border-success' : 'border'"
-                                                >
-                                                    <div
-                                                    v-if="estabelecimento.dias_func.find(d=>d.dia == 'quarta-feira')"
-                                                    class="mb-2" 
-                                                    v-for="(dia, i) in estabelecimento.dias_func.find(d=>d.dia == 'quarta-feira')?.horarios || []"
-                                                    >
-                                                        <div style="width: 40px; font-size: 13px; text-align: center; line-height: 1;">
-                                                            {{ dia.horaIni }} às {{ dia.horaFim }}
-                                                        </div>
-                                                    </div>
-
-                                                    <div v-else>
-                                                        -
-                                                    </div>
-                                                </td>
-
-
-                                                <!-- Horários de quinta -->
-                                                <td class="border">
-                                                    <div
-                                                    v-if="estabelecimento.dias_func.find(d=>d.dia == 'quinta-feira')"
-                                                    class="mb-2" 
-                                                    v-for="(dia, i) in estabelecimento.dias_func.find(d=>d.dia == 'quinta-feira')?.horarios || []"
-                                                    >
-                                                        <div style="width: 40px; font-size: 13px; text-align: center; line-height: 1;">
-                                                            {{ dia.horaIni }} às {{ dia.horaFim }}
-                                                        </div>
-                                                    </div>
-
-                                                    <div v-else>
-                                                        -
-                                                    </div>
-                                                </td>
-
-
-                                                <!-- Horários de sexta -->
-                                                <td class="border">
-                                                    <div
-                                                    v-if="estabelecimento.dias_func.find(d=>d.dia == 'sexta-feira')"
-                                                    class="mb-2" 
-                                                    v-for="(dia, i) in estabelecimento.dias_func.find(d=>d.dia == 'sexta-feira')?.horarios || []"
-                                                    >
-                                                        <div style="width: 40px; font-size: 13px; text-align: center; line-height: 1;">
-                                                            {{ dia.horaIni }} às {{ dia.horaFim }}
-                                                        </div>
-                                                    </div>
-
-                                                    <div v-else>
-                                                        -
-                                                    </div>
-                                                </td>
-
-
-                                                <!-- Horários de sábado -->
-                                                <td class="border">
-                                                    <div
-                                                    v-if="estabelecimento.dias_func.find(d=>d.dia == 'sábado')"
-                                                    class="mb-2" 
-                                                    v-for="(dia, i) in estabelecimento.dias_func.find(d=>d.dia == 'sábado')?.horarios || []"
-                                                    >
-                                                        <div style="width: 40px; font-size: 13px; text-align: center; line-height: 1;">
-                                                            {{ dia.horaIni }} às {{ dia.horaFim }}
-                                                        </div>
-                                                    </div>
-
-                                                    <div v-else>
-                                                        -
-                                                    </div>
-                                                </td>
-
-
-                                                <!-- Horários de sábado -->
-                                                <td class="border">
-                                                    <div
-                                                    v-if="estabelecimento.dias_func.find(d=>d.dia == 'domingo')"
-                                                    class="mb-2" 
-                                                    v-for="(dia, i) in estabelecimento.dias_func.find(d=>d.dia == 'domingo')?.horarios || []"
-                                                    >
-                                                        <div style="width: 40px; font-size: 13px; text-align: center; line-height: 1;">
-                                                            {{ dia.horaIni }} às {{ dia.horaFim }}
-                                                        </div>
-                                                    </div>
-
-                                                    <div v-else>
-                                                        -
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="px-3 d-flex gap-1 mb-2">
-                            <button class="btn bg-success "><i class="fa-solid fa-pen-to-square text-white"></i></button>
-                            <button class="btn bg-danger "><i class="fa-solid fa-delete-left text-white"></i></button>
-                        </div>
-                    </div>
-                </div>
-            </template>
-        </div>
-        
-        <div v-else class="w-100 text-center">
-            Sem estabelecimentos cadastrados
-        </div>
-   </div>
-</template>
-
-
-
 <script setup>
-    import { ref, reactive, onMounted } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { db, ref as dbRef, onValue, update, remove, get } from "@/firebase";
+import {
+  ABREVIACOES_DIAS,
+  DIAS_EXIBICAO,
+  estaAbertoAgora,
+  horariosDoDia,
+  resumoHorariosHoje,
+} from "@/utils/horarios";
+import { useToast } from "@/composables/useToast";
+import EstabelecimentoForm from "./EstabelecimentoForm.vue";
+import AppModal from "@/components/ui/AppModal.vue";
 
-    import { DataSnapshot, onValue } from 'firebase/database'
-    import { db, ref as dbRef, get, child, set, push} from '@/firebase'
+const emit = defineEmits(["total"]);
+const toast = useToast();
 
-    // Array de estabelecikentos
-    const estabelecimentos = ref([])
+const estabelecimentos = ref([]);
+const carregando = ref(true);
+const busca = ref("");
+const agora = ref(new Date());
 
-    // Dias da semana e dia hoje
-    let diasSemana = [
-        'domingo', 
-        'segunda-feira', 
-        'terça-feira',
-        'quarta-feira',
-        'quinta-feira',
-        'sexta-feira',
-        'sábado'
+const modalEditar = ref(false);
+const editando = ref(null);
+const salvando = ref(false);
+
+const modalExcluir = ref(false);
+const excluindo = ref(null);
+const processandoExclusao = ref(false);
+
+let desinscrever = null;
+let intervalo = null;
+
+onMounted(() => {
+  const estabelecimentosRef = dbRef(db, "estabelecimentos");
+
+  desinscrever = onValue(estabelecimentosRef, (snapshot) => {
+    const dados = snapshot.val();
+
+    estabelecimentos.value = dados
+      ? Object.entries(dados).map(([id, info]) => ({ id, ...info }))
+      : [];
+
+    carregando.value = false;
+    emit("total", estabelecimentos.value.length);
+  });
+
+  intervalo = setInterval(() => {
+    agora.value = new Date();
+  }, 30000);
+});
+
+onBeforeUnmount(() => {
+  if (desinscrever) desinscrever();
+  if (intervalo) clearInterval(intervalo);
+});
+
+const diaHoje = computed(() => {
+  const dias = [
+    "domingo",
+    "segunda-feira",
+    "terça-feira",
+    "quarta-feira",
+    "quinta-feira",
+    "sexta-feira",
+    "sábado",
+  ];
+  return dias[agora.value.getDay()];
+});
+
+const filtrados = computed(() => {
+  const termo = busca.value.trim().toLowerCase();
+  if (!termo) return estabelecimentos.value;
+
+  return estabelecimentos.value.filter((estabelecimento) =>
+    [
+      estabelecimento.nome_empresa,
+      estabelecimento.endereco,
+      estabelecimento.admin,
+      estabelecimento.descricao,
     ]
+      .filter(Boolean)
+      .some((valor) => String(valor).toLowerCase().includes(termo))
+  );
+});
 
-    let diaHj = ref(new Date().toLocaleDateString('pt-BR', {weekday:'long'}))
-   
+function iniciais(nome) {
+  if (!nome) return "?";
+  return nome
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((parte) => parte.charAt(0))
+    .join("")
+    .toUpperCase();
+}
 
+function estaAberto(estabelecimento) {
+  return estaAbertoAgora(estabelecimento.dias_func, agora.value);
+}
 
-    const listaEstabelecimentos = async()=>{
-        const estabelecimentoRef = dbRef(db, 'estabelecimentos')
+function pagamentos(estabelecimento) {
+  const valor = estabelecimento.tp_pag;
+  if (Array.isArray(valor)) return valor.filter(Boolean);
+  if (typeof valor === "string" && valor.trim()) return [valor.trim()];
+  return [];
+}
 
-        // onValue vai escutar os dados em tempo real
-        onValue(estabelecimentoRef, (DataSnapshot)=>{
-            const data = DataSnapshot.val()
-            if(data){
-                // transforma o objeto do Firebase em array
-                estabelecimentos.value = Object.entries(data).map(([id, info])=>({
-                id,
-                ...info
-                }))
+function horariosDia(estabelecimento, dia) {
+  return horariosDoDia(estabelecimento.dias_func, dia);
+}
 
+function resumoHoje(estabelecimento) {
+  return resumoHorariosHoje(estabelecimento.dias_func, agora.value);
+}
 
+function abrirEdicao(estabelecimento) {
+  editando.value = estabelecimento;
+  modalEditar.value = true;
+}
 
+async function salvarEdicao(dados) {
+  if (!editando.value) return;
 
-                //=====VERIFICANDO SE O ESTABELECIMENTO ESTÁ ABERTO OU NÃO NO DIA ATUAL=====
-                // Dia da semana de hoje
-                const agora = new Date()
+  salvando.value = true;
 
-                let diaSemHoje = new Date().getDay()
-                if (diaSemHoje === 0) {
-                    diaSemHoje = "domingo"
-                } else if (diaSemHoje === 1) {
-                    diaSemHoje = "segunda-feira"
-                } else if (diaSemHoje === 2) {
-                    diaSemHoje = "terça-feira"
-                } else if (diaSemHoje === 3) {
-                    diaSemHoje = "quarta-feira"
-                } else if (diaSemHoje === 4) {
-                    diaSemHoje = "quinta-feira"
-                } else if (diaSemHoje === 5) {
-                    diaSemHoje = "sexta-feira"
-                } else if (diaSemHoje === 6) {
-                    diaSemHoje = "sábado"
-                }
+  try {
+    await update(dbRef(db, `estabelecimentos/${editando.value.id}`), {
+      ...dados,
+      atualizadoEm: new Date().toISOString(),
+    });
 
+    toast.sucesso("Estabelecimento atualizado com sucesso!");
+    modalEditar.value = false;
+  } catch (error) {
+    console.error("Erro ao atualizar estabelecimento:", error);
+    toast.erro("Não foi possível atualizar o estabelecimento.");
+  } finally {
+    salvando.value = false;
+  }
+}
 
-                setInterval(()=>{
-                    console.log("oiii")
-                    let horaAgora = new Date().getHours() * 60 + new Date().getMinutes()
-                    // horaAgora = 10*60 + 1
-                    
-                    // Comparando horários do dia de hoje para verificar se o etsbelecimento está aberto ou não
-                    estabelecimentos.value.forEach(estabelecimento=>{
-                        var aberto = false
+function abrirExclusao(estabelecimento) {
+  excluindo.value = estabelecimento;
+  modalExcluir.value = true;
+}
 
-                        estabelecimento.dias_func.forEach(dia_func=>{
-                            // Se o dia da semana for igual a uns dos dias da semana do estabelecimento
-                            if(dia_func.dia == diaSemHoje){
-                                // Comparando hora´rio agora com os horários de funcionamento
-                                dia_func.horarios.forEach((horario, i)=>{
-                                    // Hora e minuto (início e fim) do estabelecimento hoje
-                                    var horaIni = Number(horario.horaIni.split(':')[0])*60 + Number(horario.horaIni.split(':')[1])                                
-                                    var horaFim = Number(horario.horaFim.split(':')[0])*60 + Number(horario.horaFim.split(':')[1])
-                                console.log(horaIni + "-" + horaAgora + "-" +horaFim)
+async function confirmarExclusao() {
+  if (!excluindo.value) return;
 
-                                    // Se existir um próximo intervalo de horários    
-                                    if(horaAgora >= horaIni && horaAgora <= horaFim){
-                                        aberto = true
-                                        return aberto
-                                    }                                                                         
-                                })
-                            }
-                        })
+  processandoExclusao.value = true;
 
-                        console.log(aberto)
-                        estabelecimento.aberto = aberto
-                    })
-                }, 1000)   
-                
-                
+  try {
+    const produtosSnapshot = await get(dbRef(db, "produtos"));
+    const produtos = produtosSnapshot.val() || {};
+    const chave = `${excluindo.value.nome_empresa}-${excluindo.value.endereco}`;
 
-                // Formatando datas para a região local
-                setInterval(()=>{
-                    const opcoes = {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                        hour: 'numeric',
-                        minute: 'numeric',
-                        second: 'numeric',
-                        timeZoneName: 'short' 
-                    };  
+    const produtosVinculados = Object.entries(produtos).filter(
+      ([, produto]) => produto?.estabelecimento === chave
+    );
 
-                    var horaLocal = {
-                        hour:'numeric',
-                        minute:'numeric'
-                    }
-
-                    var horaAtual = ref(new Date().toLocaleTimeString('pt-BR', horaLocal)) 
-                }, 1000)
-            }
-            else{
-                estabelecimentos.value = []
-                dadosCarregados.value = false
-            }
-        })
-       
-      
-
-        
+    if (produtosVinculados.length > 0) {
+      await Promise.all(
+        produtosVinculados.map(([id]) => remove(dbRef(db, `produtos/${id}`)))
+      );
     }
 
+    await remove(dbRef(db, `estabelecimentos/${excluindo.value.id}`));
 
-    onMounted(()=>{
-        listaEstabelecimentos()
-    })  
+    const complemento =
+      produtosVinculados.length > 0
+        ? ` e ${produtosVinculados.length} produto(s) vinculado(s)`
+        : "";
+
+    toast.sucesso(
+      `"${excluindo.value.nome_empresa}" foi excluído${complemento}.`
+    );
+    modalExcluir.value = false;
+  } catch (error) {
+    console.error("Erro ao excluir estabelecimento:", error);
+    toast.erro("Não foi possível excluir o estabelecimento.");
+  } finally {
+    processandoExclusao.value = false;
+  }
+}
 </script>
 
+<template>
+  <div>
+    <div class="list-toolbar">
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input
+          v-model="busca"
+          type="search"
+          placeholder="Buscar por nome, endereço ou administrador..."
+          aria-label="Buscar estabelecimentos"
+        />
+      </div>
 
+      <span class="muted">
+        {{ filtrados.length }} de {{ estabelecimentos.length }} estabelecimento(s)
+      </span>
+    </div>
 
-<style scoped>
-    *{
-        color: rgb(92, 92, 92);
-    }
-    .cardEstab{
-       transition: 0.2s all ease-in-out; 
-    }
+    <div v-if="carregando" class="empty-state">
+      <div class="empty-state__icon">
+        <i class="fa-solid fa-spinner spin"></i>
+      </div>
+      <h3>Carregando estabelecimentos</h3>
+      <p>Sincronizando os dados com o Firebase...</p>
+    </div>
 
-    .cardEstab:hover{
-        transform: scale(1.02);
-        box-shadow: 0px 0px 9px rgba(0, 0, 0, 0.068);
-    }
-</style>
+    <div v-else-if="estabelecimentos.length === 0" class="empty-state">
+      <div class="empty-state__icon">
+        <i class="fa-solid fa-store-slash"></i>
+      </div>
+      <h3>Nenhum estabelecimento cadastrado</h3>
+      <p>
+        Cadastre o primeiro estabelecimento para começar a montar o catálogo
+        digital.
+      </p>
+    </div>
+
+    <div v-else-if="filtrados.length === 0" class="empty-state">
+      <div class="empty-state__icon">
+        <i class="fa-solid fa-magnifying-glass"></i>
+      </div>
+      <h3>Nenhum resultado encontrado</h3>
+      <p>Tente buscar por outro nome, endereço ou administrador.</p>
+    </div>
+
+    <div v-else class="estab-grid">
+      <article
+        v-for="estabelecimento in filtrados"
+        :key="estabelecimento.id"
+        class="estab-card"
+      >
+        <div class="estab-card__head">
+          <div class="estab-card__logo">
+            <img
+              v-if="estabelecimento.logo"
+              :src="estabelecimento.logo"
+              :alt="`Logo de ${estabelecimento.nome_empresa}`"
+            />
+            <span v-else>{{ iniciais(estabelecimento.nome_empresa) }}</span>
+          </div>
+
+          <div class="flex-grow-1 min-w-0">
+            <h3 class="estab-card__title">
+              {{ estabelecimento.nome_empresa }}
+            </h3>
+            <div class="estab-card__meta">
+              <span>
+                <i class="fa-solid fa-user-shield me-1"></i>
+                {{ estabelecimento.admin || "Sem administrador" }}
+              </span>
+            </div>
+          </div>
+
+          <span
+            class="badge-soft"
+            :class="estaAberto(estabelecimento) ? 'badge-soft--success' : 'badge-soft--danger'"
+          >
+            <span
+              class="dot"
+              :class="{ 'dot--pulse': estaAberto(estabelecimento) }"
+            ></span>
+            {{ estaAberto(estabelecimento) ? "Aberto" : "Fechado" }}
+          </span>
+        </div>
+
+        <div class="estab-card__body">
+          <p class="estab-card__desc">
+            {{ estabelecimento.descricao || "Sem descrição cadastrada." }}
+          </p>
+
+          <div class="estab-card__row">
+            <i class="fa-solid fa-location-dot"></i>
+            <span>{{ estabelecimento.endereco || "Endereço não informado" }}</span>
+          </div>
+
+          <div class="estab-card__row">
+            <i class="fa-regular fa-clock"></i>
+            <span>{{ resumoHoje(estabelecimento) }}</span>
+          </div>
+
+          <div v-if="estabelecimento.telefone" class="estab-card__row">
+            <i class="fa-solid fa-phone"></i>
+            <span>{{ estabelecimento.telefone }}</span>
+          </div>
+
+          <div class="estab-card__row">
+            <i class="fa-solid fa-bag-shopping"></i>
+            <span>
+              {{
+                estabelecimento.op_retirada === "sim"
+                  ? "Aceita retirada no local"
+                  : "Não aceita retirada"
+              }}
+            </span>
+          </div>
+
+          <div class="estab-card__pay">
+            <span
+              v-for="tipo in pagamentos(estabelecimento).slice(0, 3)"
+              :key="tipo"
+              class="badge-soft badge-soft--brand"
+            >
+              {{ tipo }}
+            </span>
+            <span
+              v-if="pagamentos(estabelecimento).length > 3"
+              class="badge-soft badge-soft--muted"
+            >
+              +{{ pagamentos(estabelecimento).length - 3 }}
+            </span>
+            <span
+              v-if="pagamentos(estabelecimento).length === 0"
+              class="badge-soft badge-soft--muted"
+            >
+              Sem formas de pagamento
+            </span>
+          </div>
+
+          <details class="week">
+            <summary>
+              <i class="fa-solid fa-chevron-right"></i>
+              Horários da semana
+            </summary>
+
+            <div class="week-grid">
+              <div
+                v-for="dia in DIAS_EXIBICAO"
+                :key="dia"
+                class="week-day"
+                :class="{ 'week-day--today': dia === diaHoje }"
+              >
+                <strong>{{ ABREVIACOES_DIAS[dia] }}</strong>
+                <span v-if="horariosDia(estabelecimento, dia).length">
+                  <span
+                    v-for="(horario, indice) in horariosDia(estabelecimento, dia)"
+                    :key="indice"
+                  >
+                    {{ horario.horaIni }}–{{ horario.horaFim }}
+                  </span>
+                </span>
+                <span v-else>—</span>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="estab-card__foot">
+          <button
+            type="button"
+            class="btn btn-sm btn-soft--brand"
+            @click="abrirEdicao(estabelecimento)"
+          >
+            <i class="fa-solid fa-pen-to-square"></i>
+            Editar
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-soft--danger"
+            @click="abrirExclusao(estabelecimento)"
+          >
+            <i class="fa-solid fa-trash-can"></i>
+            Excluir
+          </button>
+        </div>
+      </article>
+    </div>
+
+    <!-- Modal de edição -->
+    <AppModal
+      v-model="modalEditar"
+      titulo="Editar estabelecimento"
+      :subtitulo="editando?.nome_empresa"
+      size="lg"
+    >
+      <EstabelecimentoForm
+        :key="editando?.id"
+        :estabelecimento="editando"
+        modo="editar"
+        :salvando="salvando"
+        @salvar="salvarEdicao"
+        @cancelar="modalEditar = false"
+      />
+    </AppModal>
+
+    <!-- Modal de exclusão -->
+    <AppModal
+      v-model="modalExcluir"
+      titulo="Excluir estabelecimento"
+      subtitulo="Esta ação não pode ser desfeita"
+      size="sm"
+    >
+      <div class="confirm-icon confirm-icon--danger">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+
+      <p class="confirm-text">
+        Deseja realmente excluir
+        <strong>{{ excluindo?.nome_empresa }}</strong>?
+      </p>
+
+      <p class="confirm-hint">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i>
+        Os produtos vinculados a este estabelecimento também serão removidos do
+        catálogo.
+      </p>
+
+      <template #footer>
+        <button
+          type="button"
+          class="btn btn-soft"
+          :disabled="processandoExclusao"
+          @click="modalExcluir = false"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          :disabled="processandoExclusao"
+          @click="confirmarExclusao"
+        >
+          <i
+            class="fa-solid"
+            :class="processandoExclusao ? 'fa-spinner spin' : 'fa-trash-can'"
+          ></i>
+          {{ processandoExclusao ? "Excluindo..." : "Excluir" }}
+        </button>
+      </template>
+    </AppModal>
+  </div>
+</template>

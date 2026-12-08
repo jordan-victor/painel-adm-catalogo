@@ -1,314 +1,465 @@
 <script setup>
-    //Firebase 
-  import {ref, onMounted} from 'vue'
-  import { DataSnapshot, onValue } from 'firebase/database'
-  // Vuejs
-  import { db, ref as dbRef, get, child, set, push} from '@/firebase'
-  
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import {
+  db,
+  ref as dbRef,
+  push,
+  set,
+  update,
+  remove,
+  onValue,
+} from "@/firebase";
+import { useToast } from "@/composables/useToast";
+import ProdutoForm from "@/components/produtos/ProdutoForm.vue";
+import AppModal from "@/components/ui/AppModal.vue";
 
-  //===== Vartiáveis reativas =====
-  let estabelecimentos = ref([])
-  let loading = ref(true)
-  let error = ref(null)
+const toast = useToast();
 
-  let categorias = ref([])
+const estabelecimentos = ref([]);
+const categorias = ref([]);
+const produtos = ref([]);
+const carregando = ref(true);
 
-  let categoria = ref(null)
+const novaCategoria = ref("");
+const criandoCategoria = ref(false);
 
+const categoriaEditando = ref(null);
+const modalEditarCategoria = ref(false);
+const nomeCategoriaEditada = ref("");
+const salvandoCategoria = ref(false);
 
+const categoriaExcluindo = ref(null);
+const modalExcluirCategoria = ref(false);
+const excluindoCategoria = ref(false);
 
+const salvandoProduto = ref(false);
+const produtoFormKey = ref(0);
 
+const inscricoes = [];
 
-  //===== Listando os estabelecimentos do firebase =====
-  const listaEstabelecimentos = ()=>{
-    const estabelecimentosRef = dbRef(db, 'estabelecimentos')
+onMounted(() => {
+  const fontes = [
+    ["estabelecimentos", estabelecimentos],
+    ["categorias", categorias],
+    ["produtos", produtos],
+  ];
 
-    // onValue vai escutar os dados em tempo real
-    onValue(estabelecimentosRef, (DataSnapshot)=>{
-      const data = DataSnapshot.val()
-      if(data){
-        // transforma o objeto do Firebase em array
-        estabelecimentos.value = Object.entries(data).map(([id, info])=>({
-          id,
-          ...info
-        }))
-      }
-      else{
-        estabelecimentos.value = []
-      }
-      error.value = null
-      loading.value = false
-    })
+  fontes.forEach(([caminho, alvo]) => {
+    const fonteRef = dbRef(db, caminho);
+
+    inscricoes.push(
+      onValue(fonteRef, (snapshot) => {
+        const dados = snapshot.val();
+        alvo.value = dados
+          ? Object.entries(dados).map(([id, info]) => ({ id, ...info }))
+          : [];
+        carregando.value = false;
+      })
+    );
+  });
+});
+
+onBeforeUnmount(() => {
+  inscricoes.forEach((desinscrever) => desinscrever());
+});
+
+const produtosPorCategoria = computed(() => {
+  const mapa = {};
+  produtos.value.forEach((produto) => {
+    if (!produto.categoria) return;
+    mapa[produto.categoria] = (mapa[produto.categoria] || 0) + 1;
+  });
+  return mapa;
+});
+
+function totalCategoria(nome) {
+  return produtosPorCategoria.value[nome] || 0;
+}
+
+async function criarCategoria() {
+  const nome = novaCategoria.value.trim();
+
+  if (!nome) {
+    toast.aviso("Informe o nome da categoria.");
+    return;
   }
 
+  const duplicada = categorias.value.some(
+    (categoria) =>
+      String(categoria.categoria).toLowerCase() === nome.toLowerCase()
+  );
 
-
-
-
-  //========== CADASTRAR CATEGORIA ==========
-  const cadastroCategoria = async()=>{
-    if(categoria.value){
-        const confirmarCategoria = confirm(`Deseja cadastrar a categoria "${categoria.value}"?`)
-        if(confirmarCategoria){
-            try {
-                const categoriaRef = dbRef(db, `categorias`);         
-                const novaCategoria = push(categoriaRef);
-
-                await set(novaCategoria, {
-                    categoria: categoria.value,
-                    criadoEm: new Date().toISOString()
-                });
-
-                alert("Categoria cadastrada");
-
-                // limpa formulário
-                categoria.value = null
-            
-
-            } catch (error) {
-                console.error("Erro ao enviar:", error)
-                alert("Erro ao enviar dados")
-            }
-        }
-    }
-    else{
-        alert("Informe uma categoria")
-    }
+  if (duplicada) {
+    toast.aviso("Essa categoria já está cadastrada.");
+    return;
   }
 
+  criandoCategoria.value = true;
 
+  try {
+    const categoriaRef = dbRef(db, "categorias");
+    const nova = push(categoriaRef);
 
+    await set(nova, {
+      categoria: nome,
+      criadoEm: new Date().toISOString(),
+    });
 
+    toast.sucesso(`Categoria "${nome}" cadastrada!`);
+    novaCategoria.value = "";
+  } catch (error) {
+    console.error("Erro ao cadastrar categoria:", error);
+    toast.erro("Não foi possível cadastrar a categoria.");
+  } finally {
+    criandoCategoria.value = false;
+  }
+}
 
-  //========== CADASTRAR OPÇÃO DO MENÚ ==========
-  let novoProduto = ref({})
+function abrirEdicaoCategoria(categoria) {
+  categoriaEditando.value = categoria;
+  nomeCategoriaEditada.value = categoria.categoria;
+  modalEditarCategoria.value = true;
+}
 
-  const cadastrarProduto = async()=>{
-    if(novoProduto.value){
-        const confirmarProduto = confirm(`Deseja cadastrar o produto "${novoProduto.value.nome}"?`)
+async function salvarCategoria() {
+  if (!categoriaEditando.value) return;
 
-        if(confirmarProduto){
-            try {
-                const produtosRef = dbRef(db, `produtos`);         
-                const NovoProduto = push(produtosRef);
+  const nome = nomeCategoriaEditada.value.trim();
 
-                // novoProduto.criadoEm = new Date().toISOString()
-                await set(NovoProduto, novoProduto.value);
-
-                novoProduto.value = {}
-
-                alert("Produto cadastrado");
-
-            } catch (error) {
-                console.error("Erro ao enviar:", error)
-                alert("Erro ao enviar dados")
-            }
-        }
-    }
-    else{
-        alert("Complete as informações do produto a ser cadastrado")
-    }
+  if (!nome) {
+    toast.aviso("Informe o nome da categoria.");
+    return;
   }
 
+  const duplicada = categorias.value.some(
+    (categoria) =>
+      categoria.id !== categoriaEditando.value.id &&
+      String(categoria.categoria).toLowerCase() === nome.toLowerCase()
+  );
 
-
-
-
-
-
-  //===== Listando as categorias do firebase =====
-  const listaCategorias = ()=>{
-    const categoriasRef = dbRef(db, 'categorias')
-
-    // onValue vai escutar os dados em tempo real
-    onValue(categoriasRef, (DataSnapshot)=>{
-      const data = DataSnapshot.val()
-      if(data){
-        // transforma o objeto do Firebase em array
-        categorias.value = Object.entries(data).map(([id, info])=>({
-          id,
-          ...info
-        }))
-      }
-      else{
-        categorias.value = []
-      }
-      error.value = null
-      loading.value = false
-    })
+  if (duplicada) {
+    toast.aviso("Já existe outra categoria com esse nome.");
+    return;
   }
 
+  salvandoCategoria.value = true;
 
+  try {
+    const nomeAntigo = categoriaEditando.value.categoria;
 
+    await update(dbRef(db, `categorias/${categoriaEditando.value.id}`), {
+      categoria: nome,
+      atualizadoEm: new Date().toISOString(),
+    });
 
+    // Mantém os produtos sincronizados com o novo nome da categoria
+    if (nomeAntigo !== nome) {
+      const vinculados = produtos.value.filter(
+        (produto) => produto.categoria === nomeAntigo
+      );
 
-  // Executa ao montar o componente
-  onMounted(()=>{
-    listaEstabelecimentos()
-    listaCategorias()
-  })
+      await Promise.all(
+        vinculados.map((produto) =>
+          update(dbRef(db, `produtos/${produto.id}`), { categoria: nome })
+        )
+      );
+    }
+
+    toast.sucesso("Categoria atualizada com sucesso!");
+    modalEditarCategoria.value = false;
+  } catch (error) {
+    console.error("Erro ao atualizar categoria:", error);
+    toast.erro("Não foi possível atualizar a categoria.");
+  } finally {
+    salvandoCategoria.value = false;
+  }
+}
+
+function abrirExclusaoCategoria(categoria) {
+  categoriaExcluindo.value = categoria;
+  modalExcluirCategoria.value = true;
+}
+
+async function confirmarExclusaoCategoria() {
+  if (!categoriaExcluindo.value) return;
+
+  excluindoCategoria.value = true;
+
+  try {
+    await remove(dbRef(db, `categorias/${categoriaExcluindo.value.id}`));
+
+    const total = totalCategoria(categoriaExcluindo.value.categoria);
+
+    toast.sucesso(
+      total > 0
+        ? `Categoria removida. ${total} produto(s) continuam cadastrados.`
+        : "Categoria removida com sucesso!"
+    );
+
+    modalExcluirCategoria.value = false;
+  } catch (error) {
+    console.error("Erro ao excluir categoria:", error);
+    toast.erro("Não foi possível excluir a categoria.");
+  } finally {
+    excluindoCategoria.value = false;
+  }
+}
+
+async function criarProduto(dados) {
+  salvandoProduto.value = true;
+
+  try {
+    const produtosRef = dbRef(db, "produtos");
+    const novoProduto = push(produtosRef);
+
+    await set(novoProduto, {
+      ...dados,
+      criadoEm: new Date().toISOString(),
+    });
+
+    toast.sucesso(`Produto "${dados.nome}" cadastrado com sucesso!`);
+    produtoFormKey.value += 1;
+  } catch (error) {
+    console.error("Erro ao cadastrar produto:", error);
+    toast.erro("Não foi possível cadastrar o produto.");
+  } finally {
+    salvandoProduto.value = false;
+  }
+}
 </script>
 
-
-
-
-
-
-
-
-
-
-<!-- Template -->
 <template>
-    <main class="container-lg">
-        <header class="d-flex justify-content-center align-items-center gap-1 mb-2">
-            <img src="img/menu.png" alt="ícone loja" width="30px">
-            <h4 class="mt-3">CATÁLOGO</h4>
+  <div>
+    <div class="page-head">
+      <div class="page-head__icon">
+        <i class="fa-solid fa-book-open"></i>
+      </div>
+      <div>
+        <h2>Catálogo digital</h2>
+        <p>Organize as categorias e cadastre os produtos do seu catálogo.</p>
+      </div>
+      <div class="page-head__actions">
+        <RouterLink to="/listaprodutos" class="btn btn-soft">
+          <i class="fa-solid fa-table-list"></i>
+          Visualizar produtos
+        </RouterLink>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <!-- Categorias -->
+      <section class="panel">
+        <header class="panel__head">
+          <div>
+            <h3 class="panel__title">Categorias</h3>
+            <p class="panel__sub">
+              {{ categorias.length }} categoria(s) cadastrada(s)
+            </p>
+          </div>
         </header>
 
-        <nav class="d-flex gap-2">
-            <router-link to="/listaprodutos"> Visualizar cardápio</router-link>
-        </nav>
+        <div class="panel__body">
+          <form class="mb-3" @submit.prevent="criarCategoria">
+            <label class="form-label" for="nova_categoria">
+              Nova categoria <span class="req">*</span>
+            </label>
+            <div class="d-flex gap-2">
+              <input
+                id="nova_categoria"
+                v-model="novaCategoria"
+                type="text"
+                class="form-control"
+                placeholder="Ex.: Bebidas, Sobremesas..."
+              />
+              <button
+                type="submit"
+                class="btn btn-brand"
+                :disabled="criandoCategoria"
+              >
+                <i
+                  class="fa-solid"
+                  :class="criandoCategoria ? 'fa-spinner spin' : 'fa-plus'"
+                ></i>
+                Adicionar
+              </button>
+            </div>
+          </form>
 
-        <form v-on:submit.prevent="cadastroCategoria()" class="mb-4">
-            <!-- Categoria -->
-            <fieldset class="d-flex flex-wrap flex-column gap-2 mb-2 p-2 border">
-                <div class="text-start bg-light"><strong>Cadastrar categoria</strong></div>
-                <div class="inputsContainer w-100">
-                    <div class="text-start">Categoria<span class="text-danger">*</span></div>
-                    <input type="text" class="form-control" id="categoria" placeholder="Nome da categoria" v-model="categoria">
-                </div>
+          <div v-if="categorias.length" class="category-list">
+            <div
+              v-for="categoria in categorias"
+              :key="categoria.id"
+              class="category-item"
+            >
+              <div
+                class="pay-chip__icon"
+                style="width: 30px; height: 30px; flex: 0 0 auto"
+              >
+                <i class="fa-solid fa-tag"></i>
+              </div>
+              <span class="category-item__name">{{ categoria.categoria }}</span>
+              <span class="category-item__count">
+                {{ totalCategoria(categoria.categoria) }} produto(s)
+              </span>
+              <div class="category-item__actions">
+                <button
+                  type="button"
+                  class="btn-icon"
+                  style="width: 30px; height: 30px"
+                  title="Renomear categoria"
+                  @click="abrirEdicaoCategoria(categoria)"
+                >
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button
+                  type="button"
+                  class="btn-icon btn-icon--danger"
+                  style="width: 30px; height: 30px"
+                  title="Excluir categoria"
+                  @click="abrirExclusaoCategoria(categoria)"
+                >
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </div>
+          </div>
 
-                <div class="d-flex flex-start">
-                    <button class="btn bg-secondary text-white">Cadastrar</button>    
-                </div> 
-            </fieldset>
-        </form>
+          <div v-else-if="!carregando" class="empty-state" style="padding: 30px 18px">
+            <div class="empty-state__icon">
+              <i class="fa-solid fa-tags"></i>
+            </div>
+            <h3>Nenhuma categoria</h3>
+            <p>Crie a primeira categoria para organizar os produtos.</p>
+          </div>
+        </div>
+      </section>
 
+      <!-- Novo produto -->
+      <section class="panel">
+        <header class="panel__head">
+          <div>
+            <h3 class="panel__title">Novo produto</h3>
+            <p class="panel__sub">Adicione um item ao catálogo</p>
+          </div>
+        </header>
 
+        <div class="panel__body">
+          <div v-if="estabelecimentos.length === 0" class="alert-soft alert-soft--info">
+            <i class="fa-solid fa-circle-info"></i>
+            <div>
+              Cadastre um estabelecimento antes de criar produtos.
+              <RouterLink to="/cadastro" class="fw-bold">Cadastrar agora</RouterLink>
+            </div>
+          </div>
 
-        <form class="cadastro" v-on:submit.prevent="cadastrarProduto()">
-            <!-- Informações das opções do menú -->
-            <div class="d-flex flex-column gap-3 flex-wrap">
-                <!-- Estabelecimento -->
-                <fieldset class="d-flex flex-wrap flex-column gap-2 mb-2 p-2 border">
-                    <div class="text-start bg-light"><strong>Estabelecimento</strong></div>
+          <div v-else-if="categorias.length === 0" class="alert-soft alert-soft--info">
+            <i class="fa-solid fa-circle-info"></i>
+            <div>
+              Crie pelo menos uma categoria para cadastrar produtos.
+            </div>
+          </div>
 
+          <ProdutoForm
+            :key="produtoFormKey"
+            modo="criar"
+            :estabelecimentos="estabelecimentos"
+            :categorias="categorias"
+            :salvando="salvandoProduto"
+            @salvar="criarProduto"
+          />
+        </div>
+      </section>
+    </div>
 
-                    <div class="inputsContainer w-100">
-                        <div class="text-start">Estabelecimento<span class="text-danger">*</span></div>
-                        <select id="estabelecimento" class="form-select" v-model="novoProduto.estabelecimento" required>
-                            <option>Selecionar</option>
-                            <option v-bind:value="estabelecimento.nome_empresa + '-' + estabelecimento.endereco" v-for="estabelecimento in estabelecimentos">{{ estabelecimento.nome_empresa }} - {{ estabelecimento.endereco }}</option>
-                        </select>
-                    </div>
-                </fieldset>
+    <!-- Modal renomear categoria -->
+    <AppModal
+      v-model="modalEditarCategoria"
+      titulo="Renomear categoria"
+      subtitulo="Os produtos vinculados serão atualizados automaticamente"
+      size="sm"
+    >
+      <label class="form-label" for="categoria_nome">Nome da categoria</label>
+      <input
+        id="categoria_nome"
+        v-model="nomeCategoriaEditada"
+        type="text"
+        class="form-control"
+        @keydown.enter.prevent="salvarCategoria"
+      />
 
+      <template #footer>
+        <button
+          type="button"
+          class="btn btn-soft"
+          :disabled="salvandoCategoria"
+          @click="modalEditarCategoria = false"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-brand"
+          :disabled="salvandoCategoria"
+          @click="salvarCategoria"
+        >
+          <i
+            class="fa-solid"
+            :class="salvandoCategoria ? 'fa-spinner spin' : 'fa-floppy-disk'"
+          ></i>
+          {{ salvandoCategoria ? "Salvando..." : "Salvar" }}
+        </button>
+      </template>
+    </AppModal>
 
+    <!-- Modal excluir categoria -->
+    <AppModal
+      v-model="modalExcluirCategoria"
+      titulo="Excluir categoria"
+      subtitulo="Esta ação não pode ser desfeita"
+      size="sm"
+    >
+      <div class="confirm-icon confirm-icon--danger">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
 
+      <p class="confirm-text">
+        Deseja realmente excluir a categoria
+        <strong>{{ categoriaExcluindo?.categoria }}</strong>?
+      </p>
 
-                <!-- prato -->
-                <div v-if="categorias.length > 0">
-                    <fieldset class="d-flex flex-wrap flex-column gap-2 mb-2 p-2 border">
-                        <div class="text-start bg-light"><strong>Prato</strong></div>
+      <p
+        v-if="categoriaExcluindo && totalCategoria(categoriaExcluindo.categoria) > 0"
+        class="confirm-hint"
+      >
+        <i class="fa-solid fa-triangle-exclamation me-1"></i>
+        Existem
+        {{ totalCategoria(categoriaExcluindo.categoria) }}
+        produto(s) nesta categoria. Eles continuarão cadastrados, mas ficarão sem
+        uma categoria válida.
+      </p>
 
-                        <div class="inputsContainer w-100">
-                            <div class="text-start">Nome<span class="text-danger">*</span></div>
-                            <input type="text" class="form-control" id="nome_prato" v-model="novoProduto.nome" required placeholder="Opção do catálogo">
-                        </div>
-
-
-                        <div class="inputsContainer w-100">
-                            <div class="text-start">Categoria<span class="text-danger">*</span></div>
-                            <select id="categ_select" class="form-select" v-model="novoProduto.categoria" required>
-                                <option>Selecionar</option>
-                                <option v-bind:value="categoria.categoria" v-for="categoria in categorias">{{categoria.categoria}}</option>
-                            </select>
-                        </div>
-
-
-                        <div class="inputsContainer w-100">
-                            <div class="text-start">Imagem</div>
-                            <input type="file" name="imagem" class="form-control" id="imagem">
-                        </div>
-
-
-                        <div class="inputsContainer w-100">
-                            <div class="text-start">Opção disponível?<span class="text-danger">*</span></div>
-
-                            <div class="d-flex gap-2 border form-control">
-                                <div class="d-flex gap-1">
-                                    <input type="radio" value="on" v-model="novoProduto.disponivel" checked>
-                                    <label for="sim">Sim</label>
-                                </div>
-                                <div class="d-flex gap-1">
-                                    <input type="radio" value="of" name="disponivel" v-model="novoProduto.disponivel">
-                                    <label for="nao">Não</label>
-                                </div>
-                            </div>
-                            <!-- <select id="disponivel" class="form-select" required>
-                                <option>Selecionar</option>
-                            </select> -->
-                        </div>
-
-
-                        <div>
-                            <div class="text-start">Descrição<span class="text-danger">*</span></div>
-                            <input type="text" name="descricao" id="descricao" class="form-control" v-model="novoProduto.descricao" placeholder="Descreva a receita" required>
-                        </div>
-
-
-                        <div class="inputsContainer w-100">
-                            <div class="text-start">Preço<span class="text-danger">*</span></div>
-                            <input type="number" class="form-control" id="preco" v-model="novoProduto.preco" placeholder="R$" required>
-                        </div>
-
-
-                        <div class="inputsContainer w-100">
-                            <div class="text-start">Tamanho/Porção<span class="text-danger">*</span></div>
-                            <input type="text" class="form-control" id="tamnhoPorcao" v-model="novoProduto.proporcao" placeholder="EX: 500g, 1L, Grande" required>
-                        </div>
-                    </fieldset>
-
-                    <div class="d-flex flex-start">
-                        <button class="btn bg-secondary text-white">Adicionar</button>    
-                    </div>
-                </div>            
-            </div>          
-        </form>
-    </main>
+      <template #footer>
+        <button
+          type="button"
+          class="btn btn-soft"
+          :disabled="excluindoCategoria"
+          @click="modalExcluirCategoria = false"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          :disabled="excluindoCategoria"
+          @click="confirmarExclusaoCategoria"
+        >
+          <i
+            class="fa-solid"
+            :class="excluindoCategoria ? 'fa-spinner spin' : 'fa-trash-can'"
+          ></i>
+          {{ excluindoCategoria ? "Excluindo..." : "Excluir" }}
+        </button>
+      </template>
+    </AppModal>
+  </div>
 </template>
-
-
-<style scoped>
-     /* Estilo das fontes */
-    label{
-      color: rgb(59, 59, 59);
-    }
-    div{
-      color: rgb(59, 59, 59);  
-    }
-
-
-    label{
-        margin-left: 0px;
-    }
-    button{
-        width: 100px;
-    }
-
-    /* Estilo dos inputs */
-    .inputsContainer{
-        min-width: 100px;
-        flex: 1;    
-    }
-    input[type='text']{     
-        width: 100%;    
-    }
-    input[type='number']{     
-        width: 100%;    
-    }
-    select{
-        width: 100%;
-    }
-</style>
